@@ -66,9 +66,11 @@ def _heavy(p):
 
 
 def _foot_variant(p):
+    # Spool variants ("250-foot spool") also contain "foot"; on spool-only or
+    # spool-first products that let a whole spool pose as by-the-foot wire.
     for v in _vars(p):
         so = " ".join(s["value"] for s in v["selectedOptions"]).lower()
-        if "foot" in so:
+        if "by the foot" in so and "spool" not in so:
             return v
     return None
 
