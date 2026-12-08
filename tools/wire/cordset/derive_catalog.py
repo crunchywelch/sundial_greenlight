@@ -66,11 +66,13 @@ def _heavy(p):
 
 
 def _foot_variant(p):
-    # Spool variants ("250-foot spool") also contain "foot"; on spool-only or
-    # spool-first products that let a whole spool pose as by-the-foot wire.
+    # By-the-foot variants are the SKUs ending in 001 (one foot). Spools end in
+    # their length (050/100/250) or a legacy "S", and the non-UL by-the-foot
+    # variants on UL products end in "001N" — none of those are cord-set wire.
+    # Option text isn't reliable: "250-foot spool" and "Non UL by the foot"
+    # both read as by-the-foot.
     for v in _vars(p):
-        so = " ".join(s["value"] for s in v["selectedOptions"]).lower()
-        if "by the foot" in so and "spool" not in so:
+        if (v.get("sku") or "").strip().upper().endswith("001"):
             return v
     return None
 
