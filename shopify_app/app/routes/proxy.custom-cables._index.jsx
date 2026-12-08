@@ -46,7 +46,8 @@ function pageHtml(catalog) {
     <li><strong>Choose a braid pattern</strong> &mdash; solid, houndstooth, tracer, zig-zag, and more.</li>
     <li><strong>Choose your colors</strong> &mdash; any color in our catalog.</li>
     <li><strong>Give us your lengths and quantities</strong> &mdash; one long run cut into however many finished cables you need.</li>
-    <li><strong>We braid, build, test, and ship.</strong></li>
+    <li><strong>We braid a sample and send it to you for approval.</strong></li>
+    <li><strong>We build, test, and ship.</strong></li>
   </ol>
 
   <form id="ccs-form" class="ccs-form" novalidate>

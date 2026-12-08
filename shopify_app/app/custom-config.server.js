@@ -60,7 +60,8 @@ export const FABRICS = [
 ];
 
 // Each color carries a `hex` used to render the swatch chip next to the color
-// dropdowns. These are approximate starting values — tune them to the real
+// dropdowns. It's set as the chip's CSS `background`, so a multicolor cloth
+// can use a gradient instead. These are approximate starting values — tune them to the real
 // cloth as needed; nothing else depends on the exact value.
 const toColors = (entries) =>
   entries.map(([name, hex]) => ({
@@ -79,6 +80,17 @@ export const COLORS = {
     ["Black", "#1A1A1A"],
     ["Plata", "#AEB4BA"],
     ["Silver", "#C8CDD2"],
+    // Blue, Red, Green and Space are a shiny, near-neon rayon: keep them bright.
+    ["Blue", "#1E6BFF"],
+    ["Red", "#FF2A3D"],
+    ["Green", "#22E05A"],
+    // Space is a dark cloth woven with many narrow bands of bright color. The
+    // chip takes any CSS background, so it's thin diagonal stripes, with dark
+    // gaps between the colors to keep the whole thing reading dark.
+    ["Space", "repeating-linear-gradient(60deg, " + [
+      "#1E6BFF", "#FF2FB3", "#FFE53B", "#22E05A", "#B23CFF", "#FF2A3D", "#2FE0FF",
+    ].map((c, i) => `${c} ${i * 2}px ${i * 2 + 1}px, #15131C ${i * 2 + 1}px ${i * 2 + 2}px`)
+      .join(", ") + ")"],
   ]),
   cotton: toColors([
     ["Gray", "#808487"],
