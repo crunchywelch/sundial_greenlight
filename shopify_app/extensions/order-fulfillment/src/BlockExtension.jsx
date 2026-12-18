@@ -1,24 +1,16 @@
-import { useEffect, useState, useCallback } from "react";
-import {
-  reactExtension,
-  useApi,
-  AdminBlock,
-  BlockStack,
-  InlineStack,
-  Text,
-  Badge,
-  Banner,
-  Divider,
-  Button,
-  Box,
-} from "@shopify/ui-extensions-react/admin";
+/** @jsxImportSource preact */
+import "@shopify/ui-extensions/preact";
+import { render } from "preact";
+import { useEffect, useState, useCallback } from "preact/hooks";
 
-const TARGET = "admin.order-details.block.render";
-
-export default reactExtension(TARGET, () => <OrderFulfillmentBlock />);
+// Admin block on the order details page. fetch() to the app's own URL (a
+// relative path resolves against application_url) carries the admin session
+// token automatically; /api/order-fulfillment requires it.
+export default async () => {
+  render(<OrderFulfillmentBlock />, document.body);
+};
 
 function OrderFulfillmentBlock() {
-  const { data, query } = useApi(TARGET);
   const [lineItems, setLineItems] = useState([]);
   const [customerId, setCustomerId] = useState(null);
   // B2B order: the purchasing company + location. null for a retail order.
@@ -33,7 +25,7 @@ function OrderFulfillmentBlock() {
 
   const isReadOnly = fulfillmentStatus === "FULFILLED";
 
-  const orderId = data.selected?.[0]?.id;
+  const orderId = shopify.data.selected?.[0]?.id;
 
   // Fetch order details via admin GraphQL
   useEffect(() => {
@@ -44,7 +36,7 @@ function OrderFulfillmentBlock() {
 
     async function fetchOrder() {
       try {
-        const result = await query(
+        const result = await shopify.query(
           `query getOrder($id: ID!) {
             order(id: $id) {
               displayFulfillmentStatus
@@ -72,7 +64,7 @@ function OrderFulfillmentBlock() {
           { variables: { id: orderId } }
         );
 
-        const order = result?.data?.order;
+        const order = /** @type {any} */ (result)?.data?.order;
         if (order) {
           setCustomerId(order.customer?.id || null);
           const pe = order.purchasingEntity;
@@ -101,7 +93,7 @@ function OrderFulfillmentBlock() {
     }
 
     fetchOrder();
-  }, [orderId, query]);
+  }, [orderId]);
 
   // Fetch assigned cables from our API
   const fetchAssignedCables = useCallback(async () => {
@@ -272,85 +264,89 @@ function OrderFulfillmentBlock() {
 
   if (loading) {
     return (
-      <AdminBlock title="Fulfillment">
-        <Text>Loading order...</Text>
-      </AdminBlock>
+      <s-admin-block heading="Fulfillment">
+        <s-text>Loading order...</s-text>
+      </s-admin-block>
     );
   }
 
   if (!orderId) {
     return (
-      <AdminBlock title="Fulfillment">
-        <Text tone="subdued">No order selected.</Text>
-      </AdminBlock>
+      <s-admin-block heading="Fulfillment">
+        <s-text color="subdued">No order selected.</s-text>
+      </s-admin-block>
     );
   }
 
   return (
-    <AdminBlock title={`Fulfillment (${totalScanned}/${totalNeeded})`}>
-      <BlockStack gap="base">
+    <s-admin-block heading={`Fulfillment (${totalScanned}/${totalNeeded})`}>
+      <s-stack gap="base">
         {/* B2B order: show the dealer so the operator knows this is wholesale. */}
         {company && (
-          <InlineStack gap="base" blockAlignment="center">
-            <Badge tone="info">{`B2B · ${company.name || "Company"}`}</Badge>
-          </InlineStack>
+          <s-stack direction="inline" gap="base" alignItems="center">
+            <s-badge tone="info">{`B2B · ${company.name || "Company"}`}</s-badge>
+          </s-stack>
         )}
 
         {/* Scanner status (active mode only) */}
         {!isReadOnly && (
-          <InlineStack gap="base" blockAlignment="center">
-            <Text fontWeight="bold">Scanner</Text>
+          <s-stack direction="inline" gap="base" alignItems="center">
+            <s-text type="strong">Scanner</s-text>
             {greenlightHosts.length > 0 ? (
-              <Badge tone="info">{`Greenlight scanning on ${greenlightHosts.join(", ")}`}</Badge>
+              <s-badge tone="info">{`Greenlight scanning on ${greenlightHosts.join(", ")}`}</s-badge>
             ) : (
-              <Badge tone="success">Active</Badge>
+              <s-badge tone="success">Active</s-badge>
             )}
-          </InlineStack>
+          </s-stack>
         )}
 
         {/* Scan result banner */}
         {!isReadOnly && banner && (
-          <Banner tone={banner.tone} title={banner.title} />
+          <s-banner tone={banner.tone} heading={banner.title} />
         )}
 
-        <Divider />
+        <s-divider />
 
         {/* Line items. Read-only collapses each line to a single row:
             serials first (the operator's primary lookup key), then the
             title/SKU, then the scanned/qty badge. Active fulfillment shows
             per-line counts only — the scanned cables get their own panel
             below where per-cable Remove buttons live. */}
-        <Text fontWeight="bold">Line Items</Text>
+        <s-text type="strong">Line Items</s-text>
         {skuProgress.map((item, index) => {
           const serials = item.cables.map((c) => `#${c.serial_number}`).join(", ");
           const titleAndSku = `${item.title}${item.sku ? ` (${item.sku})` : ""}`;
           return (
-            <InlineStack key={index} gap="base" blockAlignment="center">
-              <Box inlineSize="fill">
-                <Text>
-                  {isReadOnly && serials && (
-                    <>
-                      <Text fontWeight="bold">{serials}</Text>
-                      {" — "}
-                    </>
-                  )}
-                  <Text tone={isReadOnly && serials ? "subdued" : undefined}>
-                    {titleAndSku}
-                  </Text>
-                </Text>
-              </Box>
-              <Badge
+            <s-stack
+              key={index}
+              direction="inline"
+              gap="base"
+              alignItems="center"
+              justifyContent="space-between"
+            >
+              <s-box>
+                {isReadOnly && serials && (
+                  <>
+                    <s-text type="strong">{serials}</s-text>
+                    {" — "}
+                  </>
+                )}
+                <s-text color={isReadOnly && serials ? "subdued" : undefined}>
+                  {titleAndSku}
+                </s-text>
+              </s-box>
+              <s-badge
                 tone={
                   item.scanned >= item.quantity
                     ? "success"
                     : item.scanned > 0
                     ? "warning"
-                    : "subdued"
+                    : "neutral"
                 }
               >
-                {item.scanned}/{item.quantity}
-              </Badge>
-            </InlineStack>
+                {`${item.scanned}/${item.quantity}`}
+              </s-badge>
+            </s-stack>
           );
         })}
 
@@ -358,13 +354,13 @@ function OrderFulfillmentBlock() {
             (typically: cable reclassified after fulfillment). One line each. */}
         {isReadOnly && unmatchedCables.length > 0 && (
           <>
-            <Divider />
-            <Text fontWeight="bold">Other scanned cables</Text>
+            <s-divider />
+            <s-text type="strong">Other scanned cables</s-text>
             {unmatchedCables.map((cable) => (
-              <Text key={cable.serial_number}>
-                <Text fontWeight="bold">#{cable.serial_number}</Text>
-                {cable.sku ? <Text tone="subdued">{` — ${cable.sku}`}</Text> : null}
-              </Text>
+              <s-box key={cable.serial_number}>
+                <s-text type="strong">{`#${cable.serial_number}`}</s-text>
+                {cable.sku ? <s-text color="subdued">{` — ${cable.sku}`}</s-text> : null}
+              </s-box>
             ))}
           </>
         )}
@@ -374,47 +370,49 @@ function OrderFulfillmentBlock() {
             above covers the same data). */}
         {!isReadOnly && assignedCables.length > 0 && (
           <>
-            <Divider />
-            <InlineStack gap="base" blockAlignment="center">
-              <Box inlineSize="fill">
-                <Text fontWeight="bold">
-                  Scanned Cables ({assignedCables.length})
-                </Text>
-              </Box>
+            <s-divider />
+            <s-stack
+              direction="inline"
+              gap="base"
+              alignItems="center"
+              justifyContent="space-between"
+            >
+              <s-text type="strong">{`Scanned Cables (${assignedCables.length})`}</s-text>
               {assignedCables.length > 5 && (
-                <Button
-                  kind="plain"
-                  onPress={() => setShowAllScanned(!showAllScanned)}
+                <s-button
+                  variant="tertiary"
+                  onClick={() => setShowAllScanned(!showAllScanned)}
                 >
                   {showAllScanned ? "Show recent" : `Show all (${assignedCables.length})`}
-                </Button>
+                </s-button>
               )}
-            </InlineStack>
+            </s-stack>
             {(showAllScanned ? assignedCables : assignedCables.slice(0, 5)).map((cable) => (
-              <InlineStack
+              <s-stack
                 key={cable.serial_number}
+                direction="inline"
                 gap="base"
-                blockAlignment="center"
+                alignItems="center"
+                justifyContent="space-between"
               >
-                <Box inlineSize="fill">
-                  <Text>
-                    <Text fontWeight="bold">#{cable.serial_number}</Text>
-                    {" - "}
-                    {cable.series || ""}{cable.color ? ` ${cable.color}` : ""}{cable.sku ? ` (${cable.sku})` : ""}
-                  </Text>
-                </Box>
-                <Button
-                  kind="plain"
+                <s-box>
+                  <s-text type="strong">{`#${cable.serial_number}`}</s-text>
+                  <s-text>
+                    {` - ${cable.series || ""}${cable.color ? ` ${cable.color}` : ""}${cable.sku ? ` (${cable.sku})` : ""}`}
+                  </s-text>
+                </s-box>
+                <s-button
+                  variant="tertiary"
                   tone="critical"
-                  onPress={() => unassignCable(cable.serial_number)}
+                  onClick={() => unassignCable(cable.serial_number)}
                 >
                   Remove
-                </Button>
-              </InlineStack>
+                </s-button>
+              </s-stack>
             ))}
           </>
         )}
-      </BlockStack>
-    </AdminBlock>
+      </s-stack>
+    </s-admin-block>
   );
 }

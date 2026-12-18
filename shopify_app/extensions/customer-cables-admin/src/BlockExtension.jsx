@@ -1,29 +1,24 @@
-import { useEffect, useState } from "react";
-import {
-  reactExtension,
-  useApi,
-  AdminBlock,
-  BlockStack,
-  Text,
-  Box,
-  Badge,
-  InlineStack,
-  Link,
-} from "@shopify/ui-extensions-react/admin";
+/** @jsxImportSource preact */
+import "@shopify/ui-extensions/preact";
+import { render } from "preact";
+import { useEffect, useState } from "preact/hooks";
 
-const TARGET = "admin.customer-details.block.render";
 const MAX_DISPLAY = 3;
 
-export default reactExtension(TARGET, () => <CustomerCablesBlock />);
+// Admin block on the customer details page. fetch() to the app's own URL (a
+// relative path resolves against application_url) carries the admin session
+// token automatically; /api/customer-cables requires it.
+export default async () => {
+  render(<CustomerCablesBlock />, document.body);
+};
 
 function CustomerCablesBlock() {
-  const { data } = useApi(TARGET);
   const [cables, setCables] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   // Get customer ID from the admin context
-  const customerId = data.selected?.[0]?.id;
+  const customerId = shopify.data.selected?.[0]?.id;
 
   useEffect(() => {
     if (!customerId) {
@@ -33,7 +28,6 @@ function CustomerCablesBlock() {
 
     async function fetchCables() {
       try {
-        // Use relative URL - Shopify resolves against app's application_url
         const response = await fetch(
           `/api/customer-cables?customerId=${encodeURIComponent(customerId)}`
         );
@@ -57,25 +51,25 @@ function CustomerCablesBlock() {
 
   if (loading) {
     return (
-      <AdminBlock title="Cables">
-        <Text>Loading cables...</Text>
-      </AdminBlock>
+      <s-admin-block heading="Cables">
+        <s-text>Loading cables...</s-text>
+      </s-admin-block>
     );
   }
 
   if (error) {
     return (
-      <AdminBlock title="Cables">
-        <Text tone="critical">Error: {error}</Text>
-      </AdminBlock>
+      <s-admin-block heading="Cables">
+        <s-text tone="critical">{`Error: ${error}`}</s-text>
+      </s-admin-block>
     );
   }
 
   if (cables.length === 0) {
     return (
-      <AdminBlock title="Cables">
-        <Text tone="subdued">No cables assigned to this customer.</Text>
-      </AdminBlock>
+      <s-admin-block heading="Cables">
+        <s-text color="subdued">No cables assigned to this customer.</s-text>
+      </s-admin-block>
     );
   }
 
@@ -85,30 +79,34 @@ function CustomerCablesBlock() {
   const hasMore = cables.length > MAX_DISPLAY;
 
   return (
-    <AdminBlock title={`Cables (${cables.length})`}>
-      <BlockStack gap="extraTight">
+    <s-admin-block heading={`Cables (${cables.length})`}>
+      <s-stack gap="small-300">
         {displayCables.map((cable) => (
-          <InlineStack key={cable.serial_number} gap="base" blockAlignment="center">
-            <Box inlineSize="fill">
-              <Text>
-                <Text fontWeight="bold">#{cable.serial_number}</Text>
-                {cable.sku ? <Text tone="subdued">{` — ${cable.sku}`}</Text> : null}
-              </Text>
-            </Box>
+          <s-stack
+            key={cable.serial_number}
+            direction="inline"
+            gap="base"
+            alignItems="center"
+            justifyContent="space-between"
+          >
+            <s-box>
+              <s-text type="strong">{`#${cable.serial_number}`}</s-text>
+              {cable.sku ? <s-text color="subdued">{` — ${cable.sku}`}</s-text> : null}
+            </s-box>
             {cable.test_date ? (
-              <Badge tone="success">{`Tested ${new Date(cable.test_date).toLocaleDateString()}`}</Badge>
+              <s-badge tone="success">{`Tested ${new Date(cable.test_date).toLocaleDateString()}`}</s-badge>
             ) : (
-              <Badge tone="warning">Not Tested</Badge>
+              <s-badge tone="warning">Not Tested</s-badge>
             )}
-          </InlineStack>
+          </s-stack>
         ))}
 
         {hasMore && (
-          <Link href={`shopify:admin/apps/greenlight-2/app/customer/${numericId}/cables`}>
-            View all {cables.length} cables →
-          </Link>
+          <s-link href={`shopify:admin/apps/greenlight-2/app/customer/${numericId}/cables`}>
+            {`View all ${cables.length} cables →`}
+          </s-link>
         )}
-      </BlockStack>
-    </AdminBlock>
+      </s-stack>
+    </s-admin-block>
   );
 }
