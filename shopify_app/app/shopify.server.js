@@ -1,5 +1,4 @@
 import { shopifyApp } from "@shopify/shopify-app-remix/server";
-import { restResources } from "@shopify/shopify-api/rest/admin/2025-07";
 import customSessionStorage from "./session-storage.server.js";
 
 const shopify = shopifyApp({
@@ -9,7 +8,6 @@ const shopify = shopifyApp({
   scopes: process.env.SHOPIFY_SCOPES?.split(","),
   appUrl: process.env.SHOPIFY_APP_URL || "",
   sessionStorage: customSessionStorage,
-  restResources,
   isEmbeddedApp: true,
   authPathPrefix: "/auth",
 });
