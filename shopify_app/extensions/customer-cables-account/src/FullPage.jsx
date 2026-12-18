@@ -33,8 +33,13 @@ function MyCablesPage() {
 
     async function fetchCables() {
       try {
+        // The backend takes the customer from this token and ignores
+        // ?customerId= for customer tokens; it's kept only so this works
+        // against a backend that predates the token check.
+        const token = await shopify.sessionToken.get();
         const resp = await fetch(
-          `${APP_URL}/api/customer-cables?customerId=${encodeURIComponent(customerId)}`
+          `${APP_URL}/api/customer-cables?customerId=${encodeURIComponent(customerId)}`,
+          { headers: { Authorization: `Bearer ${token}` } }
         );
         if (!resp.ok) throw new Error("Failed to load cables");
         const data = await resp.json();

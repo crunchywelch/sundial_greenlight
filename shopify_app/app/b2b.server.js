@@ -101,16 +101,51 @@ export function verifyCustomerAccountToken(request) {
     throw new HttpError(401, "Invalid session token payload");
   }
 
+  // Shopify session tokens always carry exp (they live ~1 minute); one without
+  // it would never expire, so refuse it rather than skip the check.
   const now = Math.floor(Date.now() / 1000);
-  if (payload.exp && now >= payload.exp) throw new HttpError(401, "Session token expired");
-  if (payload.nbf && now < payload.nbf - 5) throw new HttpError(401, "Session token not yet valid");
+  if (typeof payload.exp !== "number") throw new HttpError(401, "Session token has no expiry");
+  if (now >= payload.exp + 10) throw new HttpError(401, "Session token expired");
+  if (payload.nbf && now < payload.nbf - 10) throw new HttpError(401, "Session token not yet valid");
 
   const apiKey = process.env.SHOPIFY_API_KEY;
-  if (apiKey && payload.aud !== apiKey) throw new HttpError(401, "Session token audience mismatch");
+  if (!apiKey) throw new HttpError(503, "App is not configured");
+  if (payload.aud !== apiKey) throw new HttpError(401, "Session token audience mismatch");
 
+  // Admin tokens are signed with the same secret; their sub is a staff user id.
+  // Only a customer GID is acceptable here.
+  if (isAdminTokenPayload(payload)) throw new HttpError(401, "Not a customer session token");
   const customerId = payload.sub;
-  if (!customerId) throw new HttpError(401, "Session token missing customer");
+  if (typeof customerId !== "string" || !CUSTOMER_GID.test(customerId)) {
+    throw new HttpError(401, "Session token missing customer");
+  }
   return { customerId };
+}
+
+const CUSTOMER_GID = /^gid:\/\/shopify\/Customer\/\d+$/;
+
+function isAdminTokenPayload(payload) {
+  return typeof payload.iss === "string" && /\/admin\/?$/.test(payload.iss);
+}
+
+/**
+ * Which kind of session token the request carries, read from the unverified
+ * payload: "admin" (an admin UI extension or the embedded app), "customer"
+ * (a customer-account extension), or null (none / unreadable). Only for
+ * picking which verifier to run: each verifier checks the signature and
+ * refuses the other kind, so a forged claim here just fails verification.
+ */
+export function sessionTokenKind(request) {
+  const header = request.headers.get("Authorization") || "";
+  const token = header.replace(/^Bearer\s+/i, "").trim();
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const payload = JSON.parse(base64urlToBuffer(parts[1]).toString("utf8"));
+    return isAdminTokenPayload(payload) ? "admin" : "customer";
+  } catch {
+    return null;
+  }
 }
 
 // --- Admin API access via the stored offline token ------------------------

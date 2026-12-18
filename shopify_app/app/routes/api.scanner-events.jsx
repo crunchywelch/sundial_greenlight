@@ -2,12 +2,15 @@
 // - GET: React polls this to get latest scan and scanner status
 
 import { getLastScanEvent, getScannerStatus, getActiveGreenlightHosts } from "../mqtt.server.js";
+import { authenticate } from "../shopify.server";
 
 // Re-export for use by other routes (e.g., order-fulfillment)
 export { getLastScanEvent };
 
 // GET endpoint - React polls this to get latest scan
 export async function loader({ request }) {
+  // Polled by the embedded admin pages; App Bridge adds the session token.
+  await authenticate.admin(request);
   const url = new URL(request.url);
   const since = parseInt(url.searchParams.get("since") || "0");
 

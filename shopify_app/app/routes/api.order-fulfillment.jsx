@@ -1,5 +1,6 @@
 import { json } from "@remix-run/node";
 import { query, getClient, recordCableEvent } from "../db.server.js";
+import { authenticate } from "../shopify.server";
 import { getLastScanEvent } from "../mqtt.server.js";
 import { getActiveGreenlightHosts } from "../mqtt.server.js";
 import {
@@ -35,6 +36,9 @@ function buildCableDisplay(row) {
 
 // GET - Fetch cables assigned to an order, or poll scanner events
 export async function loader({ request }) {
+  // Admin-only: the order-fulfillment admin block. Throws a 401 Response
+  // without a valid admin session token (sent automatically by admin extensions).
+  await authenticate.admin(request);
   const url = new URL(request.url);
 
   // Scanner event polling (proxied for admin extensions that can't use CORS)
@@ -109,6 +113,9 @@ export async function loader({ request }) {
 
 // POST - assignCable, unassignCable, lookupCable
 export async function action({ request }) {
+  // Admin-only: the order-fulfillment admin block. Throws a 401 Response
+  // without a valid admin session token (sent automatically by admin extensions).
+  await authenticate.admin(request);
   if (request.method !== "POST") {
     return json({ error: "Method not allowed" }, { status: 405 });
   }

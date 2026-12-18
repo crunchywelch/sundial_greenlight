@@ -1,5 +1,7 @@
 import { json } from "@remix-run/node";
 import { query } from "../db.server.js";
+import { authenticate } from "../shopify.server";
+import { sessionTokenKind, verifyCustomerAccountToken, HttpError } from "../b2b.server";
 import { parseGroupSku, seriesForPrefix, seriesDataForPrefix, formatVariantSku } from "../cable-config.server.js";
 
 const APP_URL = "https://greenlight.sundialwire.com";
@@ -32,9 +34,26 @@ const imageCache = new Map(); // sku -> { url: string|null, expires: number }
 const FOUND_TTL_MS = 6 * 60 * 60 * 1000;
 const MISS_TTL_MS = 15 * 60 * 1000;
 
+/**
+ * Two callers, told apart by their session token:
+ * - admin (customer-cables-admin block): staff may look up any customer, so
+ *   the customer comes from ?customerId=.
+ * - customer (My Cables page in customer accounts): only the signed-in
+ *   customer's own cables. The token's customer wins; ?customerId= is ignored.
+ */
 export async function loader({ request }) {
-  const url = new URL(request.url);
-  const customerId = url.searchParams.get("customerId");
+  let customerId;
+  if (sessionTokenKind(request) === "customer") {
+    try {
+      ({ customerId } = verifyCustomerAccountToken(request));
+    } catch (err) {
+      const status = err instanceof HttpError ? err.status : 401;
+      return json({ error: err.message || "Unauthorized" }, { status });
+    }
+  } else {
+    await authenticate.admin(request); // throws a 401 Response without a valid admin token
+    customerId = new URL(request.url).searchParams.get("customerId");
+  }
 
   if (!customerId) {
     return json({ error: "Customer ID is required" }, { status: 400 });
