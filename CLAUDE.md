@@ -109,7 +109,8 @@ Wholesale vs website comes from the buyer (`purchasingEntity` is a
 `PurchasingCompany`), not from whether it's a draft — see
 `shopify_client.wholesale_buyer()`. **Getting this wrong locks out the end
 buyer:** a wholesale cable assigned as retail gets `shopify_gid` set, and
-`api.register-cable.jsx` refuses any cable that already has one.
+registration (`app/registration.server.js`, served through the app proxy at
+`/apps/custom-cables/register`) refuses any cable that already has one.
 
 A cable scanned for a line that's already full isn't assigned. The screen asks
 whether it's replacing one of that SKU's cables, and picking one (by number, or

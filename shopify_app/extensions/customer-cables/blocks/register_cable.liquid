@@ -114,7 +114,10 @@
 <script>
 (function() {
   const blockId = '{{ block.id }}';
-  const appUrl = '{{ block.settings.app_url }}';
+  // Same-origin app proxy (/apps/custom-cables -> Greenlight). Shopify signs
+  // each request and adds the logged-in customer, so the server never trusts
+  // a customer id from this page.
+  const registerUrl = '/apps/custom-cables/register';
   const customerId = '{{ customer.id }}';
 
   const cableImages = {
@@ -245,7 +248,7 @@
     lookupBtn.textContent = 'Looking up...';
 
     try {
-      const resp = await fetch(appUrl + '/api/register-cable?code=' + encodeURIComponent(code));
+      const resp = await fetch(registerUrl + '?code=' + encodeURIComponent(code));
       const data = await resp.json();
 
       if (!resp.ok) {
@@ -300,12 +303,11 @@
     confirmBtn.textContent = 'Registering...';
 
     try {
-      const resp = await fetch(appUrl + '/api/register-cable', {
+      const resp = await fetch(registerUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           code: currentCode,
-          customerId: 'gid://shopify/Customer/' + customerId,
           marketingOptIn: marketingCheckbox.checked,
         }),
       });
@@ -590,13 +592,6 @@
       "id": "subtitle",
       "label": "Subtitle",
       "default": "Enter the code from your cable's label to register it to your account."
-    },
-    {
-      "type": "text",
-      "id": "app_url",
-      "label": "App URL",
-      "default": "https://greenlight.sundialwire.com",
-      "info": "Your Greenlight app URL (no trailing slash)"
     },
     {
       "type": "text",

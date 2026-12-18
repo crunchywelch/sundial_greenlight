@@ -50,8 +50,8 @@ SET shopify_gid = $1, shopify_order_gid = $2   // $1 = customerId
 
 On a **B2B** order that `customerId` is the *company contact* (a real Shopify customer —
 e.g. "Testy McTest" is the contact for Testy Test Industries). If you write it into
-`shopify_gid`, then `api.register-cable.jsx` rejects the end buyer, because both its GET
-loader and its POST action 409 on any non-empty `shopify_gid`:
+`shopify_gid`, then registration (`app/registration.server.js`) rejects the end buyer, because both its
+lookup and its register step 409 on any non-empty `shopify_gid`:
 
 ```js
 if (row.shopify_gid && row.shopify_gid !== "") {
@@ -162,7 +162,9 @@ take scans.
   keys on `shopify_order_gid`, so it keeps working unchanged with `shopify_gid` NULL.
 
 ### B3. Registration endpoint
-`shopify_app/app/routes/api.register-cable.jsx`
+`shopify_app/app/registration.server.js` (was `routes/api.register-cable.jsx`; registration now goes
+through the app proxy, `routes/proxy.custom-cables.register.jsx`, which takes the customer from
+Shopify's signed `logged_in_customer_id`)
 
 - POST UPDATE: add `registered_at = NOW()`.
 - **Leave both `ALREADY_REGISTERED` guards untouched.**
@@ -193,7 +195,7 @@ Proven query shape (for reference, already implemented):
 2. Create a B2B draft order for Mill River Music containing a coded cable's SKU. Scan the
    cable onto it. Row must show: wholesale columns set, `shopify_order_gid` set,
    **`shopify_gid` still NULL**.
-3. **The bug fix**: `GET /api/register-cable?code=<that cable's code>` returns the cable,
+3. **The bug fix**: looking up that cable's code on the register page (`GET /apps/custom-cables/register?code=`) returns the cable,
    **not** 409 `ALREADY_REGISTERED`. POST a registration; confirm `shopify_gid` and
    `registered_at` fill in while `wholesale_company_gid` survives unchanged.
 4. Retail unaffected: scan a cable onto an ordinary (non-B2B) order — `shopify_gid` set,
